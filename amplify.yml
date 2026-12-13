@@ -1,0 +1,9 @@
+version: 1
+frontend:
+  phases:
+    build:
+      commands: []
+  artifacts:
+    baseDirectory: app/frontend
+    files:
+      - '**/*'

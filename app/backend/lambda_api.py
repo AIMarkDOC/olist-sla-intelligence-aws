@@ -459,24 +459,32 @@ def build_copilot_prompt(payload: dict) -> str:
         drop = round(sc - base_score, 2) if base_score is not None else 0.0
         return f"- {label}: {sc}/5 ({n} pedidos, variación {drop:+.2f} pts vs a tiempo)"
 
-    rutas_lines = "\n".join(
-        f"- {r['ruta']}: {r['tasa_retraso']}% retraso ({r['pedidos_entregados']} pedidos)"
+   rutas_lines = "\n".join(
+        f"- {r['ruta']}: {r['tasa_retraso']}% de retraso "
+        f"({round(r['pedidos_entregados'] * (r['tasa_retraso'] or 0) / 100)} retrasados de {r['pedidos_entregados']} pedidos entregados)"
         for r in top_rutas
     ) or "- Sin rutas registradas"
 
     cats_lines = "\n".join(
-        f"- {c['categoria']}: {c['tasa_retraso']}% retraso ({c['pedidos_entregados']} pedidos, retraso prom {c['dias_retraso_prom']} días)"
+        f"- {c['categoria']}: {c['tasa_retraso']}% de retraso "
+        f"({round(c['pedidos_entregados'] * (c['tasa_retraso'] or 0) / 100)} retrasados de {c['pedidos_entregados']} pedidos entregados, "
+        f"desviación prom {c['dias_retraso_prom']} días)"
         for c in top_cats
     ) or "- Sin categorías registradas"
 
     vends_lines = "\n".join(
-        f"- {v['seller_id'][:10]}...: {v['tasa_retraso']}% retraso ({v['pedidos_entregados']} pedidos)"
+        f"- {v['seller_id'][:10]}...: {v['tasa_retraso']}% de retraso "
+        f"({round(v['pedidos_entregados'] * (v['tasa_retraso'] or 0) / 100)} retrasados de {v['pedidos_entregados']} pedidos entregados)"
         for v in top_vends
-    ) or "- Sin vendedores registrados"
+    ) or "- Sin vendedores registradas"
 
     prompt = f"""Eres un consultor senior de operaciones logísticas y SLA en e-commerce.
+Reglas obligatorias:
+- Todos los datos son del marketplace brasileño Olist. Los códigos de 2 letras son estados de Brasil (UF), NUNCA de Estados Unidos (por ejemplo: PR=Paraná, MS=Mato Grosso do Sul, MG=Minas Gerais, SP=São Paulo, RJ=Río de Janeiro, AL=Alagoas, MA=Maranhão, PA=Pará, CE=Ceará, BA=Bahía, SC=Santa Catarina, RS=Rio Grande do Sul, PE=Pernambuco, DF=Distrito Federal, ES=Espírito Santo). Usa el nombre brasileño correcto o solo la sigla.
+- Interpretación de días de retraso promedio: un número negativo (ej. -12.69 días) indica que en promedio las entregas llegaron ANTICIPADAS antes de la fecha estimada; solo los pedidos con retraso > 0 días conforman la tasa de retraso real.
+
 Redacta un diagnóstico ejecutivo ÍNTEGRAMENTE EN ESPAÑOL de máximo 300 palabras con esta estructura exacta:
-1. Resumen de hallazgos (1 párrafo breve con las cifras clave).
+1. Resumen de hallazgos (1 párrafo breve con las cifras clave, diferenciando entrega anticipada promedio vs. tasa de retraso real).
 2. Acciones concretas (lista numerada de 3 a 5 acciones ordenadas de mayor a menor tasa de retraso del elemento que referencian; cada acción debe citar explícitamente al menos una ruta, categoría, vendedor o métrica de los datos).
 
 Contexto analizado: {filtro_txt}
@@ -484,8 +492,8 @@ KPI General:
 - Pedidos entregados: {g.get('pedidos_entregados')}
 - Lead time real promedio: {g.get('lead_time_real_prom')} días
 - Lead time estimado promedio: {g.get('lead_time_estimado_prom')} días
-- Días de retraso promedio: {g.get('dias_retraso_prom')} días
-- Tasa de retraso general: {g.get('tasa_retraso')}%
+- Desviación promedio vs. estimado (negativo = anticipado): {g.get('dias_retraso_prom')} días
+- Tasa de retraso real (pedidos > 0 días tarde): {g.get('tasa_retraso')}%
 
 Top 5 Rutas críticas:
 {rutas_lines}

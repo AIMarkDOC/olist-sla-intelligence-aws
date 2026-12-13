@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olist SLA Intelligence — AWS Serverless</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1>Olist SLA Intelligence</h1>
+        <p class="subtitle">Analítica serverless de retrasos logísticos e impacto en <code>review_score</code> (AWS S3 · Glue · Athena · Lambda · Bedrock · Amplify)</p>
+      </div>
+      <span class="badge" id="cache-badge">Vista global</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="error-banner" class="alert alert-error hidden" role="alert"></div>
+
+    <section class="card filters-card" aria-label="Filtros de análisis">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="filter-customer-state">Estado del cliente</label>
+          <select id="filter-customer-state">
+            <option value="">Todos (27 estados)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filter-seller-state">Estado del vendedor</label>
+          <select id="filter-seller-state">
+            <option value="">Todos (23 estados)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filter-category">Categoría de producto</label>
+          <select id="filter-category">
+            <option value="">Todas las categorías</option>
+          </select>
+        </div>
+        <div class="filters-actions">
+          <button id="btn-reset" class="btn btn-secondary" type="button">Limpiar</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="loading-overlay" class="loading-bar hidden" aria-live="polite">
+      <span class="spinner"></span>
+      <span id="loading-text">Consultando métricas en AWS...</span>
+    </div>
+
+    <section class="kpi-grid" aria-label="Indicadores generales de SLA">
+      <article class="card kpi-card">
+        <span class="kpi-label">Pedidos entregados</span>
+        <strong class="kpi-value" id="kpi-pedidos">—</strong>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Tasa de retraso</span>
+        <strong class="kpi-value kpi-danger" id="kpi-tasa">—</strong>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Lead time real prom.</span>
+        <strong class="kpi-value" id="kpi-real">—</strong>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Lead time estimado prom.</span>
+        <strong class="kpi-value" id="kpi-estimado">—</strong>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Días de retraso prom.</span>
+        <strong class="kpi-value" id="kpi-retraso">—</strong>
+      </article>
+    </section>
+
+    <div id="empty-state" class="card empty-state hidden">
+      No hay datos para los filtros seleccionados. Ajusta o limpia los filtros para volver a visualizar los gráficos.
+    </div>
+
+    <section id="charts-grid" class="charts-grid" aria-label="Gráficos de SLA">
+      <article class="card chart-card">
+        <h2>Top 10 rutas críticas por tasa de retraso (%)</h2>
+        <div class="chart-box"><canvas id="chart-rutas"></canvas></div>
+      </article>
+      <article class="card chart-card">
+        <h2>Tasa de retraso por categoría de producto (%)</h2>
+        <div class="chart-box"><canvas id="chart-categorias"></canvas></div>
+      </article>
+      <article class="card chart-card">
+        <h2>Top 10 vendedores con mayor tasa de retraso (%)</h2>
+        <div class="chart-box"><canvas id="chart-vendedores"></canvas></div>
+      </article>
+      <article class="card chart-card">
+        <h2>Impacto del retraso en el review_score promedio</h2>
+        <div class="chart-box"><canvas id="chart-reviews"></canvas></div>
+      </article>
+    </section>
+
+    <section class="card copilot-card" aria-label="Copiloto de diagnóstico Amazon Bedrock">
+      <div class="copilot-header">
+        <div>
+          <h2>Copiloto Ejecutivo de SLA (Amazon Bedrock — Nova Micro)</h2>
+          <p class="muted">Genera un diagnóstico y acciones priorizadas en español sobre la vista y los filtros actuales.</p>
+        </div>
+        <button id="btn-copilot" class="btn btn-accent" type="button">Generar diagnóstico (Copiloto)</button>
+      </div>
+      <div id="copilot-status" class="loading-inline hidden">
+        <span class="spinner"></span>
+        <span>Generando diagnóstico ejecutivo con Amazon Bedrock...</span>
+      </div>
+      <div id="copilot-error" class="alert alert-error hidden" role="alert"></div>
+      <div id="copilot-output" class="copilot-output muted">
+        Haz clic en <strong>Generar diagnóstico (Copiloto)</strong> para obtener recomendaciones accionables basadas en los KPIs visibles.
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Olist SLA Intelligence MVP · Región AWS <code>us-east-2</code> · 100% Serverless
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
