@@ -459,7 +459,7 @@ def build_copilot_prompt(payload: dict) -> str:
         drop = round(sc - base_score, 2) if base_score is not None else 0.0
         return f"- {label}: {sc}/5 ({n} pedidos, variación {drop:+.2f} pts vs a tiempo)"
 
-   rutas_lines = "\n".join(
+    rutas_lines = "\n".join(
         f"- {r['ruta']}: {r['tasa_retraso']}% de retraso "
         f"({round(r['pedidos_entregados'] * (r['tasa_retraso'] or 0) / 100)} retrasados de {r['pedidos_entregados']} pedidos entregados)"
         for r in top_rutas
@@ -476,7 +476,7 @@ def build_copilot_prompt(payload: dict) -> str:
         f"- {v['seller_id'][:10]}...: {v['tasa_retraso']}% de retraso "
         f"({round(v['pedidos_entregados'] * (v['tasa_retraso'] or 0) / 100)} retrasados de {v['pedidos_entregados']} pedidos entregados)"
         for v in top_vends
-    ) or "- Sin vendedores registradas"
+    ) or "- Sin vendedores registrados"
 
     prompt = f"""Eres un consultor senior de operaciones logísticas y SLA en e-commerce.
 Reglas obligatorias:
