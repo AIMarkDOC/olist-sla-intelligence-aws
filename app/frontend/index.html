@@ -3,124 +3,214 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Olist SLA Intelligence — AWS Serverless</title>
+  <title>Olist SLA Intelligence — Analítica Serverless en AWS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div>
-        <h1>Olist SLA Intelligence</h1>
-        <p class="subtitle">Analítica serverless de retrasos logísticos e impacto en <code>review_score</code> (AWS S3 · Glue · Athena · Lambda · Bedrock · Amplify)</p>
+      <div class="brand-block">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <path d="M4 17L9 11L13 14L20 6" stroke="#FF9900" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="4" cy="17" r="2.2" fill="#38BDF8"/>
+            <circle cx="9" cy="11" r="2.2" fill="#38BDF8"/>
+            <circle cx="13" cy="14" r="2.2" fill="#FF9900"/>
+            <circle cx="20" cy="6" r="2.4" fill="#34D399"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>Olist SLA Intelligence</h1>
+            <span class="env-pill">AWS Serverless</span>
+          </div>
+          <p class="subtitle">
+            Monitoreo ejecutivo de cumplimiento logístico e impacto en <code>review_score</code>
+          </p>
+          <div class="aws-stack" aria-label="Servicios de AWS integrados">
+            <span class="aws-chip">Amazon S3</span>
+            <span class="aws-chip">AWS Glue</span>
+            <span class="aws-chip">Amazon Athena</span>
+            <span class="aws-chip">AWS Lambda</span>
+            <span class="aws-chip aws-chip-ai">Amazon Bedrock</span>
+            <span class="aws-chip">AWS Amplify</span>
+          </div>
+        </div>
       </div>
-      <span class="badge" id="cache-badge">Vista global</span>
+
+      <div class="status-group">
+        <span class="live-indicator">
+          <span class="live-dot"></span>
+          En vivo · us-east-2
+        </span>
+        <span id="cache-badge" class="badge">Cargando vista...</span>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <div id="error-banner" class="alert alert-error hidden" role="alert"></div>
-
-    <section class="card filters-card" aria-label="Filtros de análisis">
+    <section class="card filters-card" aria-label="Filtros dinámicos">
+      <div class="section-meta">
+        <span class="section-eyebrow">Exploración interactiva</span>
+        <span class="section-hint">27 estados de cliente · 23 estados de vendedor · 74 categorías</span>
+      </div>
       <div class="filters-grid">
         <div class="field">
-          <label for="filter-customer-state">Estado del cliente</label>
+          <label for="filter-customer-state">Estado del cliente (UF)</label>
           <select id="filter-customer-state">
-            <option value="">Todos (27 estados)</option>
+            <option value="">Todos los estados</option>
           </select>
         </div>
+
         <div class="field">
-          <label for="filter-seller-state">Estado del vendedor</label>
+          <label for="filter-seller-state">Estado del vendedor (UF)</label>
           <select id="filter-seller-state">
-            <option value="">Todos (23 estados)</option>
+            <option value="">Todos los estados</option>
           </select>
         </div>
+
         <div class="field">
           <label for="filter-category">Categoría de producto</label>
           <select id="filter-category">
             <option value="">Todas las categorías</option>
           </select>
         </div>
+
         <div class="filters-actions">
-          <button id="btn-reset" class="btn btn-secondary" type="button">Limpiar</button>
+          <button id="btn-reset" type="button" class="btn btn-secondary">Limpiar filtros</button>
         </div>
       </div>
     </section>
 
-    <div id="loading-overlay" class="loading-bar hidden" aria-live="polite">
+    <div id="loading-overlay" class="loading-bar hidden" role="status" aria-live="polite">
       <span class="spinner"></span>
       <span id="loading-text">Consultando métricas en AWS...</span>
     </div>
 
-    <section class="kpi-grid" aria-label="Indicadores generales de SLA">
-      <article class="card kpi-card">
+    <div id="error-banner" class="alert alert-error hidden" role="alert"></div>
+
+    <section class="kpi-grid" aria-label="Indicadores clave de SLA">
+      <article class="card kpi-card kpi-accent-blue">
         <span class="kpi-label">Pedidos entregados</span>
-        <strong class="kpi-value" id="kpi-pedidos">—</strong>
+        <span id="kpi-pedidos" class="kpi-value">—</span>
+        <span class="kpi-sub">Volumen verificado con entrega</span>
       </article>
-      <article class="card kpi-card">
+
+      <article class="card kpi-card kpi-accent-amber">
         <span class="kpi-label">Tasa de retraso</span>
-        <strong class="kpi-value kpi-danger" id="kpi-tasa">—</strong>
+        <span id="kpi-tasa" class="kpi-value">—</span>
+        <span class="kpi-sub">Entregas fuera de SLA (&gt; 0 d)</span>
       </article>
-      <article class="card kpi-card">
+
+      <article class="card kpi-card kpi-accent-cyan">
         <span class="kpi-label">Lead time real prom.</span>
-        <strong class="kpi-value" id="kpi-real">—</strong>
+        <span id="kpi-real" class="kpi-value">—</span>
+        <span class="kpi-sub">Compra hasta entrega efectiva</span>
       </article>
-      <article class="card kpi-card">
+
+      <article class="card kpi-card kpi-accent-slate">
         <span class="kpi-label">Lead time estimado prom.</span>
-        <strong class="kpi-value" id="kpi-estimado">—</strong>
+        <span id="kpi-estimado" class="kpi-value">—</span>
+        <span class="kpi-sub">Promesa comercial al cliente</span>
       </article>
-      <article class="card kpi-card">
-        <span class="kpi-label">Días de retraso prom.</span>
-        <strong class="kpi-value" id="kpi-retraso">—</strong>
+
+      <article class="card kpi-card kpi-accent-emerald">
+        <span class="kpi-label">Desviación promedio</span>
+        <span id="kpi-retraso" class="kpi-value">—</span>
+        <span class="kpi-sub">Negativo = entrega anticipada</span>
       </article>
     </section>
 
     <div id="empty-state" class="card empty-state hidden">
-      No hay datos para los filtros seleccionados. Ajusta o limpia los filtros para volver a visualizar los gráficos.
+      No se encontraron pedidos entregados para la combinación de filtros seleccionada. Prueba limpiar o ajustar los filtros.
     </div>
 
-    <section id="charts-grid" class="charts-grid" aria-label="Gráficos de SLA">
+    <section id="charts-grid" class="charts-grid" aria-label="Gráficos analíticos de SLA">
       <article class="card chart-card">
-        <h2>Top 10 rutas críticas por tasa de retraso (%)</h2>
-        <div class="chart-box"><canvas id="chart-rutas"></canvas></div>
+        <div class="chart-header">
+          <h2>Top 10 rutas críticas por tasa de retraso (%)</h2>
+          <span class="chart-tag">Logística inter-estatal</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="chart-rutas"></canvas>
+        </div>
       </article>
+
       <article class="card chart-card">
-        <h2>Tasa de retraso por categoría de producto (%)</h2>
-        <div class="chart-box"><canvas id="chart-categorias"></canvas></div>
+        <div class="chart-header">
+          <h2>Tasa de retraso por categoría de producto (%)</h2>
+          <span class="chart-tag">Mix de catálogo</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="chart-categorias"></canvas>
+        </div>
       </article>
+
       <article class="card chart-card">
-        <h2>Top 10 vendedores con mayor tasa de retraso (%)</h2>
-        <div class="chart-box"><canvas id="chart-vendedores"></canvas></div>
+        <div class="chart-header">
+          <h2>Top 10 vendedores con mayor tasa de retraso (%)</h2>
+          <span class="chart-tag">ID anonimizado LGPD</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="chart-vendedores"></canvas>
+        </div>
       </article>
+
       <article class="card chart-card">
-        <h2>Impacto del retraso en el review_score promedio</h2>
-        <div class="chart-box"><canvas id="chart-reviews"></canvas></div>
+        <div class="chart-header">
+          <h2>Impacto del retraso en el review_score promedio</h2>
+          <span class="chart-tag">Experiencia CX · 1 a 5</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="chart-reviews"></canvas>
+        </div>
       </article>
     </section>
 
-    <section class="card copilot-card" aria-label="Copiloto de diagnóstico Amazon Bedrock">
+    <section class="card copilot-card" aria-label="Copiloto Ejecutivo de IA">
       <div class="copilot-header">
-        <div>
-          <h2>Copiloto Ejecutivo de SLA (Amazon Bedrock — Nova Micro)</h2>
-          <p class="muted">Genera un diagnóstico y acciones priorizadas en español sobre la vista y los filtros actuales.</p>
+        <div class="copilot-title-wrap">
+          <div class="copilot-badge-row">
+            <span class="ai-pill">IA Generativa · Amazon Bedrock</span>
+            <span class="model-pill">Amazon Nova Micro</span>
+          </div>
+          <h2>Copiloto Ejecutivo de SLA</h2>
+          <p class="subtitle">
+            Genera un diagnóstico operativo y acciones priorizadas en español sobre la vista y los filtros activos.
+          </p>
         </div>
-        <button id="btn-copilot" class="btn btn-accent" type="button">Generar diagnóstico (Copiloto)</button>
+        <button id="btn-copilot" type="button" class="btn btn-accent">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" fill="currentColor"/>
+          </svg>
+          Generar diagnóstico (Copiloto)
+        </button>
       </div>
-      <div id="copilot-status" class="loading-inline hidden">
+
+      <div id="copilot-status" class="loading-inline hidden" role="status" aria-live="polite">
         <span class="spinner"></span>
-        <span>Generando diagnóstico ejecutivo con Amazon Bedrock...</span>
+        <span>Analizando métricas activas con Amazon Bedrock (Nova Micro)...</span>
       </div>
+
       <div id="copilot-error" class="alert alert-error hidden" role="alert"></div>
+
       <div id="copilot-output" class="copilot-output muted">
-        Haz clic en <strong>Generar diagnóstico (Copiloto)</strong> para obtener recomendaciones accionables basadas en los KPIs visibles.
+        Haz clic en <strong>Generar diagnóstico (Copiloto)</strong> para obtener un resumen ejecutivo y plan de acción sobre los filtros actuales.
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    Olist SLA Intelligence MVP · Región AWS <code>us-east-2</code> · 100% Serverless
+    <div class="footer-inner">
+      <span><strong>Olist SLA Intelligence</strong> · Plataforma 100% Serverless en AWS (<code>us-east-2</code>)</span>
+      <span>Reto 2: Inteligencia de Datos · Mark Roderick Rodriguez Rosales</span>
+    </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
